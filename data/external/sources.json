@@ -1,0 +1,17 @@
+{
+  "test_star.png": {
+    "true_label": "star",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Star_outline.svg",
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/36/Star_outline.svg/330px-Star_outline.svg.png"
+  },
+  "test_house.png": {
+    "true_label": "house",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Noun_Project_house_icon_475319_cc_(Wikiarabia_2022).svg",
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Noun_Project_house_icon_475319_cc_%28Wikiarabia_2022%29.svg/330px-Noun_Project_house_icon_475319_cc_%28Wikiarabia_2022%29.svg.png"
+  },
+  "test_apple.png": {
+    "true_label": "apple",
+    "source_page": "https://commons.wikimedia.org/wiki/File:VK_icons_apple_outline_28.svg",
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2b/VK_icons_apple_outline_28.svg/330px-VK_icons_apple_outline_28.svg.png"
+  }
+}
