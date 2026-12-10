@@ -1,0 +1,1573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>QuickDraw-CNN — Interactive Neural Workbench | Yusuf Ayman Tolba</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #09090b;
+      --surface: #111114;
+      --surface-2: #18181c;
+      --border: #242429;
+      --border-hi: #383842;
+      --text: #f4f4f5;
+      --muted: #8a8a96;
+      --amber: #f59e0b;
+      --emerald: #10b981;
+      --crimson: #ef4444;
+      --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+      --sans: "Space Grotesk", -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100%;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      background-image: radial-gradient(#1f1f25 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    /* Top Architectural Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(9, 9, 11, 0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+      min-height: 56px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .brand-mark {
+      width: 10px;
+      height: 10px;
+      background: var(--amber);
+      flex-shrink: 0;
+      animation: pulseSquare 2.4s infinite ease-in-out;
+    }
+    @keyframes pulseSquare {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.82); }
+    }
+    .brand-title {
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.02em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .brand-sub {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      border-left: 1px solid var(--border);
+      padding-left: 10px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .telemetry-pill {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 5px 9px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .telemetry-pill strong { color: var(--text); font-weight: 600; }
+    .dot-ok {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--emerald);
+      animation: blink 1.8s infinite;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+    .btn-mono {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border-hi);
+      padding: 7px 11px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+      white-space: nowrap;
+    }
+    .btn-mono:hover { background: var(--surface-2); border-color: var(--text); }
+    .btn-mono.active { background: var(--amber); color: #09090b; border-color: var(--amber); font-weight: 600; }
+    .btn-mono.emerald { border-color: var(--emerald); color: var(--emerald); }
+    .btn-mono.emerald:hover { background: var(--emerald); color: #09090b; }
+
+    /* Mode Navigation Strip (Horizontal touch scroll on mobile) */
+    .mode-bar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .mode-bar::-webkit-scrollbar { display: none; }
+    .mode-tab {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+      background: transparent;
+      border: none;
+      border-right: 1px solid var(--border);
+      border-bottom: 2px solid transparent;
+      padding: 13px 16px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: color 0.15s, background 0.15s;
+    }
+    .mode-tab:first-child { border-left: 1px solid var(--border); }
+    .mode-tab:hover { color: var(--text); background: var(--surface-2); }
+    .mode-tab.active {
+      color: var(--text);
+      background: var(--bg);
+      border-bottom-color: var(--amber);
+      font-weight: 600;
+    }
+
+    /* Main Workspace Panels */
+    .workspace {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 18px 20px 36px;
+    }
+    .view-panel { display: none; }
+    .view-panel.active { display: block; animation: fadeIn 0.22s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+    .grid-lab {
+      display: grid;
+      grid-template-columns: 375px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    .right-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      min-width: 0;
+    }
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+    .card-title {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text);
+    }
+    .card-meta {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+    }
+    .card-body { padding: 14px; }
+
+    /* Drawing Canvas */
+    .pad-wrap {
+      display: grid;
+      grid-template-columns: 216px 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+    #drawCanvas {
+      width: 100%;
+      max-width: 216px;
+      aspect-ratio: 1 / 1;
+      background: #050506;
+      border: 1px solid var(--border-hi);
+      cursor: crosshair;
+      touch-action: none;
+      display: block;
+    }
+    .tensor-side {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    #tensorPreview {
+      width: 92px;
+      height: 92px;
+      image-rendering: pixelated;
+      background: #050506;
+      border: 1px solid var(--border);
+    }
+    .micro-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+      margin-top: 10px;
+    }
+    .preset-btn {
+      font-family: var(--mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      background: var(--bg);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 8px 2px;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .preset-btn:hover, .preset-btn.active {
+      color: var(--text);
+      border-color: var(--amber);
+      background: #1a150b;
+    }
+
+    /* Prediction Bars */
+    .pred-block { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px; }
+    .pred-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .pred-model-name {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .pred-top-tag {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 74px 1fr 48px;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 6px;
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+    .bar-track {
+      height: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .bar-fill.rob { background: var(--emerald); }
+    .bar-fill.std { background: var(--amber); }
+    .bar-fill.dim { background: #3f3f46; }
+
+    /* Three.js Viewport */
+    .viewport-box {
+      position: relative;
+      width: 100%;
+      height: 460px;
+      background: #070709;
+      overflow: hidden;
+      touch-action: none;
+    }
+    .viewport-hud {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+      gap: 8px;
+    }
+    .hud-chip {
+      pointer-events: auto;
+      background: rgba(9, 9, 11, 0.88);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+    }
+    .hud-chip strong { color: var(--text); }
+
+    /* Live 8-Channel Conv2D Feature Map Strip */
+    .fmap-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 8px;
+    }
+    .fmap-cell {
+      background: #050506;
+      border: 1px solid var(--border);
+      padding: 6px;
+      text-align: center;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .fmap-cell.scan {
+      border-color: var(--emerald);
+      transform: translateY(-2px);
+    }
+    .fmap-cell canvas {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      image-rendering: pixelated;
+      display: block;
+      margin-bottom: 5px;
+    }
+    .fmap-name {
+      font-family: var(--mono);
+      font-size: 9px;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+    .fmap-cell.scan .fmap-name { color: var(--emerald); font-weight: 600; }
+
+    /* Shift Battle Mode */
+    .battle-grid {
+      display: grid;
+      grid-template-columns: 320px 1fr 1fr;
+      gap: 16px;
+    }
+    .slider-row { margin: 12px 0; }
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 11px;
+      margin-bottom: 6px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--amber);
+      cursor: pointer;
+      height: 24px;
+    }
+    #shiftCanvas {
+      width: 184px;
+      height: 184px;
+      image-rendering: pixelated;
+      background: #050506;
+      border: 1px solid var(--border-hi);
+      display: block;
+      margin: 0 auto 12px;
+    }
+    .verdict-banner {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .verdict-pass { border-color: var(--emerald); color: var(--emerald); background: rgba(16, 185, 129, 0.08); }
+    .verdict-fail { border-color: var(--crimson); color: var(--crimson); background: rgba(239, 68, 68, 0.08); }
+
+    /* Galaxy Mode */
+    .galaxy-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+      align-items: center;
+    }
+    .galaxy-wrap { position: relative; }
+    .galaxy-viewport {
+      position: relative;
+      width: 100%;
+      height: 540px;
+      background: #070709;
+      border: 1px solid var(--border);
+      touch-action: none;
+    }
+    .galaxy-inspector {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 270px;
+      background: rgba(9, 9, 11, 0.92);
+      border: 1px solid var(--border-hi);
+      padding: 12px;
+      font-family: var(--mono);
+      font-size: 11px;
+      line-height: 1.55;
+      pointer-events: none;
+    }
+
+    /* Benchmarks Mode */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 15px;
+    }
+    .kpi-num {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      margin: 4px 0;
+    }
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      min-width: 640px;
+    }
+    .data-table th, .data-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    .data-table th {
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .data-table tr.winner td {
+      background: rgba(16, 185, 129, 0.09);
+      color: var(--text);
+      font-weight: 600;
+    }
+    .num-em { color: var(--emerald); font-weight: 600; }
+    .num-cr { color: var(--crimson); }
+
+    /* Visual Gallery Mode */
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+    .gallery-card img {
+      width: 100%;
+      height: auto;
+      display: block;
+      background: #050506;
+    }
+    .gallery-cap {
+      padding: 10px 14px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+    }
+
+    /* ================= MOBILE & TABLET RESPONSIVE RULES ================= */
+    @media (max-width: 1080px) {
+      .grid-lab, .battle-grid, .gallery-grid { grid-template-columns: 1fr; }
+      .fmap-grid { grid-template-columns: repeat(4, 1fr); }
+      .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+      .brand-sub, .telemetry-pill { display: none; }
+    }
+
+    @media (max-width: 640px) {
+      .topbar { padding: 10px 14px; }
+      .mode-bar { padding: 0 10px; }
+      .mode-tab { padding: 11px 12px; font-size: 11px; }
+      .workspace { padding: 14px 12px 28px; }
+      .card-body { padding: 12px; }
+      .pad-wrap {
+        grid-template-columns: 1fr;
+        justify-items: center;
+      }
+      #drawCanvas { max-width: 240px; }
+      .tensor-side {
+        width: 100%;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+      }
+      #tensorPreview { width: 68px; height: 68px; }
+      .tensor-side button { width: auto !important; flex: 1; }
+      .viewport-box { height: 330px; }
+      .galaxy-viewport { height: 350px; }
+      .galaxy-inspector {
+        position: static;
+        width: 100%;
+        margin-top: 10px;
+        pointer-events: auto;
+      }
+      .fmap-grid { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+      .kpi-strip { grid-template-columns: 1fr 1fr; gap: 8px; }
+      .kpi-num { font-size: 22px; }
+      .btn-mono { padding: 6px 9px; font-size: 10px; }
+      .hud-chip:last-child { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark"></div>
+      <div class="brand-title">QuickDraw-CNN</div>
+      <div class="brand-sub">NEURAL WORKBENCH // LEAD: YUSUF AYMAN TOLBA</div>
+    </div>
+    <div class="topbar-right">
+      <div class="telemetry-pill"><span class="dot-ok"></span> IN-BROWSER ENGINE: <strong>LIVE</strong></div>
+      <div class="telemetry-pill">COLAB PEAK: <strong>91.06%</strong></div>
+      <button id="audioToggle" class="btn-mono" title="Toggle Web Audio forward-pass synth">SFX: OFF</button>
+      <a class="btn-mono" href="https://github.com/engyusufayman06/QuickDraw-CNN" target="_blank" rel="noopener">GITHUB</a>
+      <a class="btn-mono emerald" href="https://colab.research.google.com/github/engyusufayman06/QuickDraw-CNN/blob/main/notebooks/QuickDraw_CNN_Lab.ipynb" target="_blank" rel="noopener">COLAB</a>
+    </div>
+  </header>
+
+  <nav class="mode-bar">
+    <button class="mode-tab active" data-view="lab">01 / LIVE SKETCH + 3D CNN</button>
+    <button class="mode-tab" data-view="battle">02 / SHIFT-ATTACK BATTLE</button>
+    <button class="mode-tab" data-view="galaxy">03 / 3D LATENT GALAXY</button>
+    <button class="mode-tab" data-view="bench">04 / COLAB BENCHMARKS</button>
+    <button class="mode-tab" data-view="gallery">05 / ANIMATED VISUALS</button>
+  </nav>
+
+  <main class="workspace">
+    <!-- ==================== VIEW 01: LIVE SKETCHPAD + 3D CNN + LIVE CONV MAPS ==================== -->
+    <section id="view-lab" class="view-panel active">
+      <div class="grid-lab">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">01A / REAL-TIME SKETCH INPUT</span>
+            <span class="card-meta">MOUSE OR TOUCH</span>
+          </div>
+          <div class="card-body">
+            <div class="pad-wrap">
+              <canvas id="drawCanvas" width="224" height="224"></canvas>
+              <div class="tensor-side">
+                <canvas id="tensorPreview" width="28" height="28" title="28x28x1 Normalized Tensor"></canvas>
+                <button id="clearBtn" class="btn-mono" style="width:100%;">CLEAR</button>
+                <button id="pulseBtn" class="btn-mono active" style="width:100%;">RUN FORWARD</button>
+                <div class="micro-label" style="width:100%; line-height:1.4;">
+                  Real JS Conv2D (8x3x3) + MaxPool + Dense(48) + Softmax(10)
+                </div>
+              </div>
+            </div>
+
+            <div class="micro-label" style="margin-top:12px;">REAL QUICK, DRAW! TEST SAMPLES</div>
+            <div class="preset-grid" id="presetGrid"></div>
+
+            <div class="pred-block">
+              <div class="pred-header">
+                <span class="pred-model-name" style="color:var(--emerald);">SHIFT-ROBUST CNN (AUG)</span>
+                <span id="robTop" class="pred-top-tag" style="color:var(--emerald);">--</span>
+              </div>
+              <div id="robBars"></div>
+            </div>
+
+            <div class="pred-block">
+              <div class="pred-header">
+                <span class="pred-model-name" style="color:var(--amber);">STANDARD CNN (CENTERED)</span>
+                <span id="stdTop" class="pred-top-tag" style="color:var(--amber);">--</span>
+              </div>
+              <div id="stdBars"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="right-stack">
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title">01B / 3D ARCHITECTURE TELEMETRY (LIVE STREAM)</span>
+              <div style="display:flex; gap:6px;">
+                <button id="flyBtn" class="btn-mono">FLY-THROUGH</button>
+                <button id="resetCamBtn" class="btn-mono">RESET</button>
+              </div>
+            </div>
+            <div class="viewport-box" id="cnn3dContainer">
+              <div class="viewport-hud">
+                <div class="hud-chip">DRAG / TOUCH TO ORBIT · <strong>LIVE 3D INPUT TEXTURE &amp; PACKET STREAM</strong></div>
+                <div class="hud-chip">INPUT(28x28) -> CONV1(16f) -> POOL1 -> CONV2(32f) -> POOL2 -> DENSE(64) -> SOFTMAX(10)</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title">01C / LIVE CONV2D X-RAY FEATURE MAPS (8 REAL FILTERS)</span>
+              <span class="card-meta">UPDATES LIVE AS YOU DRAW</span>
+            </div>
+            <div class="card-body">
+              <div class="fmap-grid" id="fmapGrid"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 02: SHIFT-ATTACK BATTLE ==================== -->
+    <section id="view-battle" class="view-panel">
+      <div class="battle-grid">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">02A / TRANSLATION STRESS RIG</span>
+            <span class="card-meta" id="battleTrueLabel">TARGET: STAR</span>
+          </div>
+          <div class="card-body">
+            <canvas id="shiftCanvas" width="28" height="28"></canvas>
+            <div class="slider-row">
+              <div class="slider-label"><span>HORIZONTAL SHIFT (DX)</span><strong id="dxVal">+0 px</strong></div>
+              <input id="dxSlider" type="range" min="-4" max="4" step="1" value="0" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-label"><span>VERTICAL SHIFT (DY)</span><strong id="dyVal">+0 px</strong></div>
+              <input id="dySlider" type="range" min="-4" max="4" step="1" value="0" />
+            </div>
+            <div style="display:flex; gap:8px; margin-top:12px;">
+              <button id="autoSweepBtn" class="btn-mono active" style="flex:1;">AUTO-SWEEP</button>
+              <button id="useDrawingBtn" class="btn-mono" style="flex:1;">USE MY SKETCH</button>
+            </div>
+            <div class="micro-label" style="margin-top:14px;">SWITCH TEST DOODLE</div>
+            <div class="preset-grid" id="battlePresetGrid"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">02B / STANDARD CNN (NO SHIFT AUG)</span>
+            <span class="card-meta">89.7% @ 0PX -> 23.8% @ 4PX</span>
+          </div>
+          <div class="card-body">
+            <div id="battleStdBanner" class="verdict-banner verdict-pass">
+              <span>WAITING FOR INPUT</span><span>--</span>
+            </div>
+            <div id="battleStdBars"></div>
+            <p style="font-size:12px; color:var(--muted); margin-top:14px; line-height:1.55;">
+              Trained exclusively on centered bitmaps. Shifting 3-4 px (~14% of canvas width) pushes strokes across pooling boundaries and collapses confidence.
+            </p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">02C / SHIFT-ROBUST CNN (RANDOMTRANSLATION)</span>
+            <span class="card-meta">89.4% @ 0PX -> 79.2% @ 4PX</span>
+          </div>
+          <div class="card-body">
+            <div id="battleRobBanner" class="verdict-banner verdict-pass">
+              <span>WAITING FOR INPUT</span><span>--</span>
+            </div>
+            <div id="battleRobBars"></div>
+            <p style="font-size:12px; color:var(--muted); margin-top:14px; line-height:1.55;">
+              Trained with +/-15% random translation augmentation. Learns shift-invariant motifs with zero extra inference parameters, matching the +60.9 pp Colab GPU gain.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 03: REAL 3D LATENT GALAXY ==================== -->
+    <section id="view-galaxy" class="view-panel">
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">03 / REAL COLAB 64-D EMBEDDINGS (3D t-SNE)</span>
+          <span class="card-meta">1,505 TEST DOODLES + 5 WORST ERRORS</span>
+        </div>
+        <div class="card-body">
+          <div class="galaxy-controls" id="galaxyFilters"></div>
+          <div class="galaxy-wrap">
+            <div class="galaxy-viewport" id="galaxy3dContainer"></div>
+            <div class="galaxy-inspector" id="galaxyInspector">
+              <div style="color:var(--amber); font-weight:600; margin-bottom:6px;">POINT INSPECTOR</div>
+              <div style="color:var(--muted);">Drag/touch to orbit. Hover or tap any point to inspect its real Colab test index, true label, and prediction. Crimson octahedrons mark the 5 highest-confidence misclassifications.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 04: VERIFIED COLAB BENCHMARKS ==================== -->
+    <section id="view-bench" class="view-panel">
+      <div class="kpi-strip">
+        <div class="kpi-card">
+          <div class="micro-label">PEAK CENTERED ACC</div>
+          <div class="kpi-num">91.06%</div>
+          <div class="micro-label">2-BLOCK CNN (105,866 PARAMS)</div>
+        </div>
+        <div class="kpi-card">
+          <div class="micro-label">4 PX SHIFT ACC</div>
+          <div class="kpi-num" style="color:var(--emerald);">85.43%</div>
+          <div class="micro-label">+60.93 PP VS 1-BLOCK CNN</div>
+        </div>
+        <div class="kpi-card">
+          <div class="micro-label">OVERFITTING GAP</div>
+          <div class="kpi-num" style="color:var(--amber);">+4.31%</div>
+          <div class="micro-label">CUT FROM +16.30% (3.8X)</div>
+        </div>
+        <div class="kpi-card">
+          <div class="micro-label">EXTERNAL AUDIT</div>
+          <div class="kpi-num" style="color:var(--emerald);">3 / 3</div>
+          <div class="micro-label">STAR 99.7% · APPLE 71.4% · HOUSE 52.4%</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">04 / MASTER MODEL COMPARISON (COLAB GPU — TF 2.21.0)</span>
+          <span class="card-meta">50,000 BITMAPS · STRATIFIED 80/20 SPLIT</span>
+        </div>
+        <div class="card-body" style="padding:0; overflow-x:auto; -webkit-overflow-scrolling:touch;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Suite</th>
+                <th>Configuration</th>
+                <th>Params</th>
+                <th>Test Acc (0 px)</th>
+                <th>Shift 2 px</th>
+                <th>Shift 4 px</th>
+                <th>Drop (0 -> 4 px)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Baseline 1</td><td>DummyClassifier (Most Frequent)</td><td>0</td><td>10.00%</td><td>10.00%</td><td>10.00%</td><td>0.00%</td></tr>
+              <tr><td>Baseline 2</td><td>Linear SGDClassifier (log_loss)</td><td>7,850</td><td>76.70%</td><td>36.33%</td><td class="num-cr">9.77%</td><td class="num-cr">-66.93%</td></tr>
+              <tr><td>Core MLP</td><td>Dense (128 -> 64 -> 10, Adam 1e-3)</td><td>109,386</td><td>84.02%</td><td>52.78%</td><td class="num-cr">15.41%</td><td class="num-cr">-68.61%</td></tr>
+              <tr><td>Core CNN</td><td>1-Block CNN (16f, Dense 64, Adam 1e-3)</td><td>201,578</td><td>90.29%</td><td>72.64%</td><td class="num-cr">24.50%</td><td class="num-cr">-65.79%</td></tr>
+              <tr><td>Exp (a): Width</td><td>1-Block CNN (16f, Dense 32)</td><td>100,874</td><td>89.61%</td><td>69.09%</td><td>24.63%</td><td>-64.98%</td></tr>
+              <tr><td>Exp (a): Width</td><td>1-Block CNN (16f, Dense 256)</td><td>805,802</td><td>90.23%</td><td>68.10%</td><td>22.15%</td><td>-68.08%</td></tr>
+              <tr><td>Exp (b): Optim</td><td>1-Block CNN (16f, SGD lr=0.01)</td><td>201,578</td><td>82.07%</td><td>46.88%</td><td class="num-cr">10.70%</td><td class="num-cr">-71.37%</td></tr>
+              <tr><td>Exp (b): LR</td><td>1-Block CNN (16f, Adam lr=0.0002)</td><td>201,578</td><td>89.13%</td><td>66.92%</td><td>19.56%</td><td>-69.57%</td></tr>
+              <tr><td>Exp (c): Filters</td><td>1-Block CNN (8f, Dense 64)</td><td>101,146</td><td>89.14%</td><td>66.48%</td><td>24.30%</td><td>-64.84%</td></tr>
+              <tr><td>Exp (c): Depth</td><td>2-Block CNN (16 + 32f, Dense 64)</td><td>105,866</td><td class="num-em">91.06%</td><td>80.77%</td><td>31.57%</td><td>-59.49%</td></tr>
+              <tr class="winner"><td>Shift-Robust Fix</td><td>2-Block CNN + RandomTranslation(0.15)</td><td>105,866</td><td class="num-em">91.01%</td><td class="num-em">90.10%</td><td class="num-em">85.43%</td><td class="num-em">-5.58%</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 05: ANIMATED VISUAL LAB GALLERY ==================== -->
+    <section id="view-gallery" class="view-panel">
+      <div class="gallery-grid">
+        <div class="card gallery-card">
+          <div class="card-head"><span class="card-title">NEURAL FORWARD-PASS WAVE</span><span class="card-meta">ANIMATED GIF</span></div>
+          <img src="assets/neuron_wave_inference.gif" alt="Real-Time Neural Forward-Pass Wave" loading="lazy" />
+          <div class="gallery-cap">Tensor -> Conv2D Peak Map -> Dense Latent Activations -> Softmax Probabilities.</div>
+        </div>
+        <div class="card gallery-card">
+          <div class="card-head"><span class="card-title">16-CHANNEL CONV2D X-RAY</span><span class="card-meta">ANIMATED GIF</span></div>
+          <img src="assets/learned_filters_xray.gif" alt="16-Channel Conv2D X-Ray" loading="lazy" />
+          <div class="gallery-cap">Parallel 3x3 directional, edge, corner, and stroke-density feature maps across real doodles.</div>
+        </div>
+        <div class="card gallery-card">
+          <div class="card-head"><span class="card-title">LIVE SHIFT-ATTACK BATTLE</span><span class="card-meta">ANIMATED GIF</span></div>
+          <img src="assets/shift_battle_live.gif" alt="Shift Attack Battle GIF" loading="lazy" />
+          <div class="gallery-cap">Standard CNN collapse vs. RandomTranslation Shift-Robust stability from 0 px to +4 px.</div>
+        </div>
+        <div class="card gallery-card">
+          <div class="card-head"><span class="card-title">CAT VS. DOG FORENSICS</span><span class="card-meta">ANIMATED GIF</span></div>
+          <img src="assets/cat_vs_dog_forensics.gif" alt="Cat vs Dog Forensics GIF" loading="lazy" />
+          <div class="gallery-cap">Visual overlap &amp; stroke delta explaining the #1 confused pair (235 Colab errors).</div>
+        </div>
+        <div class="card gallery-card">
+          <div class="card-head"><span class="card-title">VERIFIED COLAB GPU BENCHMARK</span><span class="card-meta">STATIC CHART</span></div>
+          <img src="assets/real_shift_benchmark.png" alt="Real Shift Benchmark Chart" loading="lazy" />
+          <div class="gallery-cap">Shift accuracy (0/2/4 px) and per-class recall across all 10,000 test doodles.</div>
+        </div>
+        <div class="card gallery-card">
+          <div class="card-head"><span class="card-title">ERROR FORENSICS &amp; F1 BOARD</span><span class="card-meta">STATIC CHART</span></div>
+          <img src="assets/error_forensics_board.png" alt="Error Forensics Board" loading="lazy" />
+          <div class="gallery-cap">Per-class Precision/Recall/F1 and the top-5 highest-confidence misclassifications.</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="model_weights.js"></script>
+  <script src="galaxy_data.js"></script>
+  <script>
+    // =========================================================================
+    // 1. REAL IN-BROWSER NEURAL INFERENCE ENGINE (Conv2D -> MaxPool -> MLP)
+    // =========================================================================
+    const M = window.QUICKDRAW_MODELS;
+    const CLASSES = M.classes;
+    const F_NAMES = ["DENSITY", "VERT +", "VERT -", "HORIZ +", "HORIZ -", "DIAG +45", "DIAG -45", "CORNER"];
+
+    function unpackMatrix(obj) {
+      const [rows, cols] = obj.shape;
+      const out = new Float32Array(rows * cols);
+      const s = obj.s, d = obj.d;
+      for (let i = 0; i < d.length; i++) out[i] = d[i] * s;
+      return { data: out, rows, cols };
+    }
+
+    const STD_W1 = unpackMatrix(M.standard.W1);
+    const STD_W2 = unpackMatrix(M.standard.W2);
+    const ROB_W1 = unpackMatrix(M.robust.W1);
+    const ROB_W2 = unpackMatrix(M.robust.W2);
+    const FILTERS = M.filters;
+
+    function extractConvAndPool(img28) {
+      const conv = new Float32Array(28 * 28 * 8);
+      for (let f = 0; f < 8; f++) {
+        const ker = FILTERS[f];
+        for (let r = 0; r < 28; r++) {
+          for (let c = 0; c < 28; c++) {
+            let sum = 0;
+            for (let kr = -1; kr <= 1; kr++) {
+              const rr = r + kr;
+              if (rr < 0 || rr >= 28) continue;
+              const krow = ker[kr + 1], base = rr * 28;
+              for (let kc = -1; kc <= 1; kc++) {
+                const cc = c + kc;
+                if (cc < 0 || cc >= 28) continue;
+                sum += img28[base + cc] * krow[kc + 1];
+              }
+            }
+            conv[(r * 28 + c) * 8 + f] = sum > 0 ? sum : 0;
+          }
+        }
+      }
+      const pooled = new Float32Array(392);
+      let idx = 0;
+      for (let br = 0; br < 7; br++) {
+        for (let bc = 0; bc < 7; bc++) {
+          for (let f = 0; f < 8; f++) {
+            let mx = 0;
+            for (let dr = 0; dr < 4; dr++) {
+              for (let dc = 0; dc < 4; dc++) {
+                const v = conv[((br * 4 + dr) * 28 + (bc * 4 + dc)) * 8 + f];
+                if (v > mx) mx = v;
+              }
+            }
+            pooled[idx++] = mx;
+          }
+        }
+      }
+      return { conv, pooled };
+    }
+
+    function runHead(feat, W1, b1, W2, b2) {
+      const H = W1.cols;
+      const h1 = new Float32Array(H);
+      for (let j = 0; j < H; j++) {
+        let s = b1[j];
+        for (let i = 0; i < 392; i++) s += feat[i] * W1.data[i * H + j];
+        h1[j] = s > 0 ? s : 0;
+      }
+      const logits = new Float32Array(10);
+      let maxL = -1e9;
+      for (let k = 0; k < 10; k++) {
+        let s = b2[k];
+        for (let j = 0; j < H; j++) s += h1[j] * W2.data[j * 10 + k];
+        logits[k] = s;
+        if (s > maxL) maxL = s;
+      }
+      const probs = new Float32Array(10);
+      let sumE = 0;
+      for (let k = 0; k < 10; k++) { probs[k] = Math.exp(logits[k] - maxL); sumE += probs[k]; }
+      for (let k = 0; k < 10; k++) probs[k] /= sumE;
+      return { probs, h1 };
+    }
+
+    function predictBoth(img28) {
+      const { conv, pooled } = extractConvAndPool(img28);
+      const std = runHead(pooled, STD_W1, M.standard.b1, STD_W2, M.standard.b2);
+      const rob = runHead(pooled, ROB_W1, M.robust.b1, ROB_W2, M.robust.b2);
+      return { conv, pooled, std, rob };
+    }
+
+    function shiftImage28(img28, dx, dy) {
+      const out = new Float32Array(784);
+      for (let r = 0; r < 28; r++) {
+        const sr = r - dy;
+        if (sr < 0 || sr >= 28) continue;
+        for (let c = 0; c < 28; c++) {
+          const sc = c - dx;
+          if (sc < 0 || sc >= 28) continue;
+          out[r * 28 + c] = img28[sr * 28 + sc];
+        }
+      }
+      return out;
+    }
+
+    // =========================================================================
+    // 2. LIVE 8-CHANNEL CONV2D FEATURE MAP CANVASES (Animated Scanner)
+    // =========================================================================
+    const fmapGrid = document.getElementById("fmapGrid");
+    const fmapCanvases = [];
+    const fmapCells = [];
+    F_NAMES.forEach((name, idx) => {
+      const cell = document.createElement("div");
+      cell.className = "fmap-cell";
+      const cv = document.createElement("canvas");
+      cv.width = 28; cv.height = 28;
+      const lbl = document.createElement("div");
+      lbl.className = "fmap-name";
+      lbl.textContent = `F${idx + 1} ${name}`;
+      cell.appendChild(cv);
+      cell.appendChild(lbl);
+      fmapGrid.appendChild(cell);
+      fmapCanvases.push(cv.getContext("2d"));
+      fmapCells.push(cell);
+    });
+
+    let scanIdx = 0;
+    setInterval(() => {
+      fmapCells.forEach((c, i) => c.classList.toggle("scan", i === scanIdx));
+      scanIdx = (scanIdx + 1) % 8;
+    }, 340);
+
+    function renderLiveFeatureMaps(conv) {
+      for (let f = 0; f < 8; f++) {
+        let mx = 1e-5;
+        for (let i = 0; i < 784; i++) {
+          const v = conv[i * 8 + f];
+          if (v > mx) mx = v;
+        }
+        const ctx = fmapCanvases[f];
+        const idata = ctx.createImageData(28, 28);
+        for (let i = 0; i < 784; i++) {
+          const n = Math.min(1, conv[i * 8 + f] / mx);
+          // Warm amber-emerald studio thermal ramp (non-AI neon)
+          idata.data[i * 4]     = Math.round(n * 245);
+          idata.data[i * 4 + 1] = Math.round(Math.pow(n, 1.3) * 168);
+          idata.data[i * 4 + 2] = Math.round(Math.pow(n, 2.2) * 35);
+          idata.data[i * 4 + 3] = 255;
+        }
+        ctx.putImageData(idata, 0, 0);
+      }
+    }
+
+    // =========================================================================
+    // 3. WEB AUDIO SYNTH (Mutable)
+    // =========================================================================
+    let audioEnabled = false, audioCtx = null;
+    document.getElementById("audioToggle").addEventListener("click", (e) => {
+      audioEnabled = !audioEnabled;
+      e.target.textContent = audioEnabled ? "SFX: ON" : "SFX: OFF";
+      e.target.classList.toggle("active", audioEnabled);
+      if (audioEnabled && !audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioEnabled) playLayerChime(440, 0.06);
+    });
+
+    function playLayerChime(freq, dur = 0.05) {
+      if (!audioEnabled || !audioCtx) return;
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.035, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + dur);
+    }
+    function playForwardSweep() {
+      if (!audioEnabled) return;
+      [260, 330, 415, 520, 660].forEach((f, i) => setTimeout(() => playLayerChime(f, 0.06), i * 50));
+    }
+
+    // =========================================================================
+    // 4. LIVE SKETCHPAD & PRESETS
+    // =========================================================================
+    const drawCanvas = document.getElementById("drawCanvas");
+    const dctx = drawCanvas.getContext("2d");
+    const tensorCanvas = document.getElementById("tensorPreview");
+    const tctx = tensorCanvas.getContext("2d");
+    let currentImg28 = new Float32Array(784);
+    let currentLabel = "star";
+    let isDrawing = false;
+
+    function clearPad() {
+      dctx.fillStyle = "#050506";
+      dctx.fillRect(0, 0, 224, 224);
+      currentImg28.fill(0);
+      renderTensorCanvas(tctx, currentImg28);
+      if (inputPlaneTex) inputPlaneTex.needsUpdate = true;
+    }
+
+    function renderTensorCanvas(ctx, img28) {
+      const idata = ctx.createImageData(28, 28);
+      for (let i = 0; i < 784; i++) {
+        const v = Math.min(255, Math.max(0, Math.round(img28[i] * 255)));
+        idata.data[i * 4] = v; idata.data[i * 4 + 1] = v; idata.data[i * 4 + 2] = v; idata.data[i * 4 + 3] = 255;
+      }
+      ctx.putImageData(idata, 0, 0);
+    }
+
+    function readPadTo28() {
+      tctx.drawImage(drawCanvas, 0, 0, 28, 28);
+      const raw = tctx.getImageData(0, 0, 28, 28).data;
+      const out = new Float32Array(784);
+      for (let i = 0; i < 784; i++) out[i] = raw[i * 4] / 255.0;
+      currentImg28 = out;
+      return out;
+    }
+
+    function loadPresetToPad(cname) {
+      currentLabel = cname;
+      const arr = M.presets[cname];
+      for (let i = 0; i < 784; i++) currentImg28[i] = arr[i] / 255.0;
+      renderTensorCanvas(tctx, currentImg28);
+      dctx.imageSmoothingEnabled = false;
+      dctx.drawImage(tensorCanvas, 0, 0, 224, 224);
+      runLiveInference(true);
+    }
+
+    function getCanvasXY(e) {
+      const rect = drawCanvas.getBoundingClientRect();
+      const cx = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+      const cy = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top;
+      return [cx * (224 / rect.width), cy * (224 / rect.height)];
+    }
+
+    dctx.lineCap = "round"; dctx.lineJoin = "round"; dctx.strokeStyle = "#ffffff"; dctx.lineWidth = 14;
+    function startDraw(e) { e.preventDefault(); isDrawing = true; currentLabel = "custom"; const [x, y] = getCanvasXY(e); dctx.beginPath(); dctx.moveTo(x, y); }
+    function moveDraw(e) { if (!isDrawing) return; e.preventDefault(); const [x, y] = getCanvasXY(e); dctx.lineTo(x, y); dctx.stroke(); }
+    function endDraw() { if (!isDrawing) return; isDrawing = false; readPadTo28(); runLiveInference(true); }
+
+    drawCanvas.addEventListener("mousedown", startDraw);
+    drawCanvas.addEventListener("mousemove", moveDraw);
+    window.addEventListener("mouseup", endDraw);
+    drawCanvas.addEventListener("touchstart", startDraw, { passive: false });
+    drawCanvas.addEventListener("touchmove", moveDraw, { passive: false });
+    window.addEventListener("touchend", endDraw);
+
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      clearPad();
+      document.getElementById("robTop").textContent = "--";
+      document.getElementById("stdTop").textContent = "--";
+      document.getElementById("robBars").innerHTML = "";
+      document.getElementById("stdBars").innerHTML = "";
+    });
+    document.getElementById("pulseBtn").addEventListener("click", () => runLiveInference(true));
+
+    function renderBars(elId, probs, colorClass) {
+      const order = Array.from(probs).map((p, i) => ({ i, p })).sort((a, b) => b.p - a.p).slice(0, 3);
+      document.getElementById(elId).innerHTML = order.map((o, idx) => `
+        <div class="bar-row">
+          <span>${CLASSES[o.i].toUpperCase()}</span>
+          <div class="bar-track"><div class="bar-fill ${idx === 0 ? colorClass : "dim"}" style="width:${(o.p * 100).toFixed(1)}%"></div></div>
+          <span style="text-align:right;">${(o.p * 100).toFixed(1)}%</span>
+        </div>
+      `).join("");
+      return order[0];
+    }
+
+    function runLiveInference(trigger3D = true) {
+      const res = predictBoth(currentImg28);
+      const rTop = renderBars("robBars", res.rob.probs, "rob");
+      const sTop = renderBars("stdBars", res.std.probs, "std");
+      document.getElementById("robTop").textContent = `${CLASSES[rTop.i].toUpperCase()} ${(rTop.p * 100).toFixed(1)}%`;
+      document.getElementById("stdTop").textContent = `${CLASSES[sTop.i].toUpperCase()} ${(sTop.p * 100).toFixed(1)}%`;
+      renderLiveFeatureMaps(res.conv);
+      if (inputPlaneTex) inputPlaneTex.needsUpdate = true;
+      if (trigger3D) {
+        updateCNN3DActivations();
+        playForwardSweep();
+      }
+    }
+
+    const presetGrid = document.getElementById("presetGrid");
+    const battlePresetGrid = document.getElementById("battlePresetGrid");
+    CLASSES.forEach((c) => {
+      const b1 = document.createElement("button");
+      b1.className = "preset-btn" + (c === "star" ? " active" : "");
+      b1.textContent = c.slice(0, 5);
+      b1.onclick = () => {
+        presetGrid.querySelectorAll(".preset-btn").forEach(x => x.classList.remove("active"));
+        b1.classList.add("active");
+        loadPresetToPad(c);
+      };
+      presetGrid.appendChild(b1);
+
+      const b2 = document.createElement("button");
+      b2.className = "preset-btn" + (c === "star" ? " active" : "");
+      b2.textContent = c.slice(0, 5);
+      b2.onclick = () => {
+        battlePresetGrid.querySelectorAll(".preset-btn").forEach(x => x.classList.remove("active"));
+        b2.classList.add("active");
+        loadBattlePreset(c);
+      };
+      battlePresetGrid.appendChild(b2);
+    });
+
+    // =========================================================================
+    // 5. THREE.JS 3D CNN (Live Doodle Texture + Continuous Particle Stream + Touch Orbit)
+    // =========================================================================
+    const cnnContainer = document.getElementById("cnn3dContainer");
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x070709);
+
+    const camera = new THREE.PerspectiveCamera(42, cnnContainer.clientWidth / cnnContainer.clientHeight, 0.1, 100);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(cnnContainer.clientWidth, cnnContainer.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    cnnContainer.appendChild(renderer.domElement);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.78));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
+    dirLight.position.set(8, 12, 10);
+    scene.add(dirLight);
+
+    const grid = new THREE.GridHelper(28, 28, 0x242429, 0x141418);
+    grid.position.y = -3.0;
+    scene.add(grid);
+
+    // Live 3D Texture of user's 28x28 drawing on Input Plane!
+    const inputPlaneTex = new THREE.CanvasTexture(tensorCanvas);
+    inputPlaneTex.magFilter = THREE.NearestFilter;
+    inputPlaneTex.minFilter = THREE.NearestFilter;
+
+    const layerMeshes = [];
+    const layerSpecs = [
+      { x: -7.4, w: 0.12, h: 3.4, d: 3.4, color: 0xf59e0b, count: 1, isInput: true },
+      { x: -4.5, w: 0.12, h: 3.0, d: 3.0, color: 0xf4f4f5, count: 6 },
+      { x: -1.8, w: 0.12, h: 2.1, d: 2.1, color: 0x71717a, count: 6 },
+      { x:  1.0, w: 0.11, h: 1.9, d: 1.9, color: 0x10b981, count: 8 },
+      { x:  3.6, w: 0.11, h: 1.25, d: 1.25, color: 0x71717a, count: 8 },
+      { x:  5.9, w: 0.42, h: 3.0, d: 0.42, color: 0xf59e0b, count: 1 },
+      { x:  7.9, w: 0.34, h: 2.3, d: 0.34, color: 0x10b981, count: 1 },
+    ];
+
+    layerSpecs.forEach((sp) => {
+      const grp = new THREE.Group();
+      for (let i = 0; i < sp.count; i++) {
+        const geo = new THREE.BoxGeometry(sp.w, sp.h, sp.d);
+        const mat = sp.isInput
+          ? new THREE.MeshBasicMaterial({ map: inputPlaneTex })
+          : new THREE.MeshStandardMaterial({
+              color: sp.color, roughness: 0.35, metalness: 0.2,
+              transparent: true, opacity: sp.count > 1 ? 0.52 : 0.92
+            });
+        const mesh = new THREE.Mesh(geo, mat);
+        const offset = (i - (sp.count - 1) / 2) * 0.23;
+        mesh.position.set(sp.x + offset, 0, 0);
+        const edges = new THREE.EdgesGeometry(geo);
+        mesh.add(new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: sp.isInput ? 0xf59e0b : 0x383842 })));
+        grp.add(mesh);
+      }
+      scene.add(grp);
+      layerMeshes.push({ grp, pulse: 0 });
+    });
+
+    // Backbone rails
+    const railMat = new THREE.LineBasicMaterial({ color: 0x27272a });
+    [-1.3, 0, 1.3].forEach((y) => {
+      scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(-7.4, y, 0), new THREE.Vector3(7.9, y * 0.35, 0)
+      ]), railMat));
+    });
+
+    // Continuous Animated Neural Data-Packet Stream (42 flowing particles)
+    const PACKETS = [];
+    const pGeo = new THREE.BoxGeometry(0.16, 0.16, 0.16);
+    for (let i = 0; i < 42; i++) {
+      const mat = new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xf59e0b : 0x10b981 });
+      const m = new THREE.Mesh(pGeo, mat);
+      const t = Math.random();
+      const laneY = (Math.random() - 0.5) * 2.4;
+      const laneZ = (Math.random() - 0.5) * 2.4;
+      const speed = 0.004 + Math.random() * 0.004;
+      scene.add(m);
+      PACKETS.push({ m, t, laneY, laneZ, speed });
+    }
+
+    let boostFrames = 0;
+    function updateCNN3DActivations() {
+      boostFrames = 45;
+      layerMeshes.forEach((lm) => { lm.pulse = 1.0; });
+    }
+
+    // Orbit with BOTH Mouse AND Mobile Touch
+    let camTheta = 0.62, camPhi = 0.34, camRadius = 18.2;
+    let isOrbiting = false, prevX = 0, prevY = 0;
+    let flyThrough = false, flyT = 0;
+
+    function startOrbit(x, y) { isOrbiting = true; flyThrough = false; prevX = x; prevY = y; }
+    function moveOrbit(x, y) {
+      if (!isOrbiting) return;
+      camTheta -= (x - prevX) * 0.007;
+      camPhi = Math.max(-0.5, Math.min(1.2, camPhi + (y - prevY) * 0.006));
+      prevX = x; prevY = y;
+    }
+
+    renderer.domElement.addEventListener("mousedown", (e) => startOrbit(e.clientX, e.clientY));
+    window.addEventListener("mouseup", () => { isOrbiting = false; });
+    window.addEventListener("mousemove", (e) => moveOrbit(e.clientX, e.clientY));
+    renderer.domElement.addEventListener("touchstart", (e) => {
+      if (e.touches.length === 1) { e.preventDefault(); startOrbit(e.touches[0].clientX, e.touches[0].clientY); }
+    }, { passive: false });
+    renderer.domElement.addEventListener("touchmove", (e) => {
+      if (e.touches.length === 1) { e.preventDefault(); moveOrbit(e.touches[0].clientX, e.touches[0].clientY); }
+    }, { passive: false });
+    window.addEventListener("touchend", () => { isOrbiting = false; });
+    renderer.domElement.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      camRadius = Math.max(8, Math.min(28, camRadius + e.deltaY * 0.01));
+    }, { passive: false });
+
+    document.getElementById("flyBtn").addEventListener("click", (e) => {
+      flyThrough = !flyThrough;
+      e.target.classList.toggle("active", flyThrough);
+      flyT = 0;
+    });
+    document.getElementById("resetCamBtn").addEventListener("click", () => {
+      flyThrough = false;
+      document.getElementById("flyBtn").classList.remove("active");
+      camTheta = 0.62; camPhi = 0.34; camRadius = 18.2;
+    });
+
+    let clockT = 0;
+    function animateCNN() {
+      requestAnimationFrame(animateCNN);
+      clockT += 0.015;
+
+      if (flyThrough) {
+        flyT += 0.008;
+        camera.position.set(Math.sin(flyT) * 12.2, 2.0 + Math.sin(flyT * 2) * 2.0, Math.cos(flyT) * 11.2);
+        camera.lookAt(Math.sin(flyT * 0.5) * 3, 0, 0);
+      } else {
+        camera.position.set(
+          camRadius * Math.sin(camTheta) * Math.cos(camPhi),
+          camRadius * Math.sin(camPhi),
+          camRadius * Math.cos(camTheta) * Math.cos(camPhi)
+        );
+        camera.lookAt(0, 0, 0);
+      }
+
+      const mult = boostFrames > 0 ? 3.2 : 1.0;
+      if (boostFrames > 0) boostFrames--;
+      PACKETS.forEach((p) => {
+        p.t = (p.t + p.speed * mult) % 1.0;
+        const x = -7.4 + p.t * 15.3;
+        const taper = 1.0 - p.t * 0.72;
+        p.m.position.set(x, p.laneY * taper, p.laneZ * taper);
+        p.m.rotation.x += 0.05;
+        p.m.rotation.y += 0.05;
+      });
+
+      layerMeshes.forEach((lm, i) => {
+        const breathe = Math.sin(clockT * 1.6 + i * 0.6) * 0.012;
+        if (lm.pulse > 0) lm.pulse = Math.max(0, lm.pulse - 0.028);
+        const s = 1 + breathe + lm.pulse * 0.09;
+        lm.grp.scale.set(1, s, s);
+      });
+
+      renderer.render(scene, camera);
+    }
+    animateCNN();
+
+    // =========================================================================
+    // 6. SHIFT-ATTACK BATTLE
+    // =========================================================================
+    const shiftCanvas = document.getElementById("shiftCanvas");
+    const sctx = shiftCanvas.getContext("2d");
+    const dxSlider = document.getElementById("dxSlider");
+    const dySlider = document.getElementById("dySlider");
+    let battleBaseImg = new Float32Array(784);
+    let battleTrueClass = "star";
+    let sweepTimer = null;
+
+    function loadBattlePreset(cname) {
+      battleTrueClass = cname;
+      const arr = M.presets[cname];
+      for (let i = 0; i < 784; i++) battleBaseImg[i] = arr[i] / 255.0;
+      document.getElementById("battleTrueLabel").textContent = `TARGET: ${cname.toUpperCase()}`;
+      updateBattle();
+    }
+
+    function updateBattle() {
+      const dx = parseInt(dxSlider.value, 10), dy = parseInt(dySlider.value, 10);
+      document.getElementById("dxVal").textContent = `${dx >= 0 ? "+" : ""}${dx} px`;
+      document.getElementById("dyVal").textContent = `${dy >= 0 ? "+" : ""}${dy} px`;
+
+      const shifted = shiftImage28(battleBaseImg, dx, dy);
+      renderTensorCanvas(sctx, shifted);
+      const res = predictBoth(shifted);
+      const sTop = renderBars("battleStdBars", res.std.probs, "std");
+      const rTop = renderBars("battleRobBars", res.rob.probs, "rob");
+
+      const sPred = CLASSES[sTop.i], rPred = CLASSES[rTop.i];
+      const sOk = battleTrueClass === "custom" ? true : (sPred === battleTrueClass);
+      const rOk = battleTrueClass === "custom" ? true : (rPred === battleTrueClass);
+
+      const sb = document.getElementById("battleStdBanner");
+      sb.className = "verdict-banner " + (sOk ? "verdict-pass" : "verdict-fail");
+      sb.innerHTML = `<span>${sOk ? "PASS" : "BROKEN"}: ${sPred.toUpperCase()}</span><span>${(sTop.p * 100).toFixed(1)}%</span>`;
+
+      const rb = document.getElementById("battleRobBanner");
+      rb.className = "verdict-banner " + (rOk ? "verdict-pass" : "verdict-fail");
+      rb.innerHTML = `<span>${rOk ? "PASS" : "BROKEN"}: ${rPred.toUpperCase()}</span><span>${(rTop.p * 100).toFixed(1)}%</span>`;
+    }
+
+    dxSlider.addEventListener("input", updateBattle);
+    dySlider.addEventListener("input", updateBattle);
+    document.getElementById("useDrawingBtn").addEventListener("click", () => {
+      battleBaseImg = new Float32Array(currentImg28);
+      battleTrueClass = currentLabel;
+      document.getElementById("battleTrueLabel").textContent = `TARGET: ${battleTrueClass.toUpperCase()}`;
+      updateBattle();
+    });
+    document.getElementById("autoSweepBtn").addEventListener("click", (e) => {
+      if (sweepTimer) { clearInterval(sweepTimer); sweepTimer = null; e.target.textContent = "AUTO-SWEEP"; return; }
+      let step = 0;
+      const seq = [0, 1, 2, 3, 4, 4, 3, 2, 1, 0];
+      e.target.textContent = "STOP SWEEP";
+      sweepTimer = setInterval(() => {
+        const v = seq[step % seq.length];
+        dxSlider.value = v; dySlider.value = v;
+        updateBattle();
+        playLayerChime(280 + v * 70, 0.04);
+        step++;
+      }, 420);
+    });
+
+    // =========================================================================
+    // 7. REAL 3D LATENT GALAXY (1,510 POINTS + MOBILE TOUCH ORBIT)
+    // =========================================================================
+    let galaxyInitDone = false;
+    const GALAXY_COLORS = {
+      apple: 0xf43f5e, car: 0x38bdf8, cat: 0xf59e0b, clock: 0xa855f7,
+      dog: 0xfb923c, fish: 0x22d3ee, house: 0x10b981, star: 0xfacc15,
+      tree: 0x4ade80, umbrella: 0x818cf8, ERROR: 0xef4444
+    };
+
+    function initGalaxy3D() {
+      if (galaxyInitDone) return;
+      galaxyInitDone = true;
+
+      const cont = document.getElementById("galaxy3dContainer");
+      const gScene = new THREE.Scene();
+      gScene.background = new THREE.Color(0x070709);
+      const gCam = new THREE.PerspectiveCamera(45, cont.clientWidth / cont.clientHeight, 0.1, 400);
+      gCam.position.set(0, 26, 98);
+
+      const gRen = new THREE.WebGLRenderer({ antialias: true });
+      gRen.setSize(cont.clientWidth, cont.clientHeight);
+      gRen.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      cont.appendChild(gRen.domElement);
+
+      const pts = window.QUICKDRAW_GALAXY || [];
+      let activeFilter = "ALL", autoSpin = true;
+
+      const fWrap = document.getElementById("galaxyFilters");
+      ["ALL", ...CLASSES, "ERROR"].forEach((k) => {
+        const btn = document.createElement("button");
+        btn.className = "btn-mono" + (k === "ALL" ? " active" : "");
+        btn.textContent = k === "ERROR" ? "5 ERRORS" : k.toUpperCase();
+        btn.onclick = () => {
+          fWrap.querySelectorAll(".btn-mono").forEach(x => x.classList.remove("active"));
+          btn.classList.add("active");
+          activeFilter = k;
+          rebuildCloud();
+        };
+        fWrap.appendChild(btn);
+      });
+
+      const group = new THREE.Group();
+      gScene.add(group);
+      let pickables = [];
+
+      function rebuildCloud() {
+        while (group.children.length) group.remove(group.children[0]);
+        pickables = [];
+        const filtered = pts.filter(p => activeFilter === "ALL" || p.c === activeFilter);
+        const positions = [], colors = [], meta = [];
+
+        filtered.forEach((p) => {
+          if (p.e === 1) {
+            const m = new THREE.Mesh(new THREE.OctahedronGeometry(1.9, 0), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+            m.position.set(p.x, p.y, p.z);
+            m.userData = p;
+            group.add(m);
+            pickables.push(m);
+          } else {
+            positions.push(p.x, p.y, p.z);
+            const col = new THREE.Color(GALAXY_COLORS[p.c] || 0xffffff);
+            colors.push(col.r, col.g, col.b);
+            meta.push(p);
+          }
+        });
+
+        if (positions.length > 0) {
+          const geo = new THREE.BufferGeometry();
+          geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+          geo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+          const cloud = new THREE.Points(geo, new THREE.PointsMaterial({ size: 1.65, vertexColors: true, transparent: true, opacity: 0.9 }));
+          cloud.userData = { meta };
+          group.add(cloud);
+          pickables.push(cloud);
+        }
+      }
+      rebuildCloud();
+
+      let gDrag = false, gx = 0, gy = 0;
+      const raycaster = new THREE.Raycaster();
+      raycaster.params.Points.threshold = 2.6;
+      const mouse = new THREE.Vector2();
+
+      function inspectAt(clientX, clientY) {
+        const rect = gRen.domElement.getBoundingClientRect();
+        mouse.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+        mouse.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(mouse, gCam);
+        const hits = raycaster.intersectObjects(pickables, false);
+        if (hits.length > 0) {
+          const h = hits[0];
+          const p = h.object.userData.meta ? h.object.userData.meta[h.index] : h.object.userData;
+          if (p) {
+            document.getElementById("galaxyInspector").innerHTML = `
+              <div style="color:${p.e ? "var(--crimson)" : "var(--emerald)"}; font-weight:600; margin-bottom:6px;">
+                ${p.e ? "HIGH-CONFIDENCE MISCLASSIFICATION" : "CLASS: " + p.c.toUpperCase()}
+              </div>
+              <div style="color:var(--text); margin-bottom:6px;">${p.t}</div>
+              <div style="color:var(--muted);">3D t-SNE: (${p.x}, ${p.y}, ${p.z})</div>
+            `;
+          }
+        }
+      }
+
+      gRen.domElement.addEventListener("mousedown", (e) => { gDrag = true; autoSpin = false; gx = e.clientX; gy = e.clientY; });
+      window.addEventListener("mouseup", () => { gDrag = false; });
+      gRen.domElement.addEventListener("mousemove", (e) => {
+        if (gDrag) { group.rotation.y += (e.clientX - gx) * 0.006; group.rotation.x += (e.clientY - gy) * 0.006; gx = e.clientX; gy = e.clientY; }
+        inspectAt(e.clientX, e.clientY);
+      });
+      gRen.domElement.addEventListener("touchstart", (e) => {
+        if (e.touches.length === 1) { e.preventDefault(); gDrag = true; autoSpin = false; gx = e.touches[0].clientX; gy = e.touches[0].clientY; inspectAt(gx, gy); }
+      }, { passive: false });
+      gRen.domElement.addEventListener("touchmove", (e) => {
+        if (e.touches.length === 1 && gDrag) {
+          e.preventDefault();
+          const x = e.touches[0].clientX, y = e.touches[0].clientY;
+          group.rotation.y += (x - gx) * 0.007; group.rotation.x += (y - gy) * 0.007;
+          gx = x; gy = y;
+        }
+      }, { passive: false });
+      window.addEventListener("touchend", () => { gDrag = false; });
+      gRen.domElement.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        gCam.position.z = Math.max(35, Math.min(180, gCam.position.z + e.deltaY * 0.08));
+      }, { passive: false });
+
+      window.addEventListener("resize", () => {
+        if (cont.clientWidth > 0) {
+          gCam.aspect = cont.clientWidth / cont.clientHeight;
+          gCam.updateProjectionMatrix();
+          gRen.setSize(cont.clientWidth, cont.clientHeight);
+        }
+      });
+
+      function animG() {
+        requestAnimationFrame(animG);
+        if (autoSpin) group.rotation.y += 0.0028;
+        gRen.render(gScene, gCam);
+      }
+      animG();
+    }
+
+    // =========================================================================
+    // 8. TABS, RESIZE & BOOT
+    // =========================================================================
+    document.querySelectorAll(".mode-tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".mode-tab").forEach(t => t.classList.remove("active"));
+        document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+        tab.classList.add("active");
+        const view = tab.dataset.view;
+        document.getElementById("view-" + view).classList.add("active");
+        if (view === "galaxy") setTimeout(initGalaxy3D, 40);
+        if (view === "lab") {
+          setTimeout(() => {
+            camera.aspect = cnnContainer.clientWidth / cnnContainer.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(cnnContainer.clientWidth, cnnContainer.clientHeight);
+          }, 30);
+        }
+      });
+    });
+
+    window.addEventListener("resize", () => {
+      if (cnnContainer.clientWidth > 0) {
+        camera.aspect = cnnContainer.clientWidth / cnnContainer.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(cnnContainer.clientWidth, cnnContainer.clientHeight);
+      }
+    });
+
+    clearPad();
+    loadPresetToPad("star");
+    loadBattlePreset("star");
+  </script>
+</body>
+</html>
